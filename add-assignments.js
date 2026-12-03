@@ -1,14 +1,9 @@
-// Posts each assignment from assignments.json as a card in #assignments
-// and saves it as a deadline so the reminder bot pings 1 day / 1 hour before.
-// Safe to re-run: assignments already saved (same course + title) are skipped.
-// Stop the reminder bot before running this, then start it again.
-//   --no-post   only save the deadlines, don't post the cards (e.g. when moving to a new server)
 const fs = require('node:fs');
 const path = require('node:path');
 const { EmbedBuilder } = require('discord.js');
 const { runWithGuild, fancy, findChannel } = require('./lib/bot');
 
-const OFFSET_MS = Number(process.env.UTC_OFFSET_HOURS ?? 3) * 3600_000; // Erbil time
+const OFFSET_MS = Number(process.env.UTC_OFFSET_HOURS ?? 3) * 3600_000;
 const DATA_FILE = path.join(__dirname, 'data', 'deadlines.json');
 const noPost = process.argv.includes('--no-post');
 const ts = (ms, s = 'F') => `<t:${Math.floor(ms / 1000)}:${s}>`;

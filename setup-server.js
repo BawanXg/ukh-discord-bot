@@ -1,12 +1,7 @@
-// Builds the UKH Software Engineering server: roles, categories, channels.
-// Safe to re-run: anything that already exists (same name) is skipped.
 const { ChannelType, PermissionFlagsBits: P } = require('discord.js');
 const { runWithGuild, fancy } = require('./lib/bot');
 
-// ---------- Roles (top of list = highest in the hierarchy) ----------
 const ROLES = [
-  // Most powerful role, but hidden: no color and not shown as its own group,
-  // so its members look like Admins. See setup-bots-role.js.
   { key: 'bot', name: `🤖 ${fancy('Bots', 'bold')}`, color: 0, hoist: false,
     permissions: [P.Administrator] },
   { key: 'admin', name: `👑 ${fancy('Admin', 'bold')}`, color: 0xf1c40f, hoist: true,
@@ -23,8 +18,6 @@ const ROLES = [
   { key: 'remind', name: `🔔 ${fancy('Reminders')}`, color: 0xff6b81, mentionable: true, permissions: [] },
 ];
 
-// ---------- Channels ----------
-// access: 'readonly' = everyone reads, only Admin/Mod post. 'staff' = hidden from non-staff.
 const T = ChannelType.GuildText;
 const V = ChannelType.GuildVoice;
 const ch = (emoji, name, type = T, topic) => ({ name: `${emoji}┃${fancy(name)}`, type, topic });
@@ -69,7 +62,6 @@ const LAYOUT = [
   ] },
 ];
 
-// Discord stores text channel names lowercased; compare the same way.
 const norm = (s) => s.toLowerCase().replace(/\s+/g, '-');
 
 function overwritesFor(access, guild, roles) {

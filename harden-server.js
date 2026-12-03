@@ -1,6 +1,3 @@
-// Audits the server and closes the holes raiders and "nukers" use. Safe to re-run.
-//   node harden-server.js           show what it would change
-//   node harden-server.js --apply   make the changes
 const {
   PermissionFlagsBits: P, PermissionsBitField, GuildVerificationLevel,
   GuildExplicitContentFilter, GuildMFALevel, OverwriteType,
@@ -12,8 +9,6 @@ const apply = process.argv.includes('--apply');
 const bits = (list) => new PermissionsBitField(list).bitfield;
 const names = (b) => new PermissionsBitField(b).toArray().join(', ');
 
-// Admins: moderate people and messages, but can't touch roles, channels, webhooks or server settings.
-// That way a stolen Admin account can't wreck the server. Only Bots-role holders (you) can.
 const ADMIN_PERMS = bits([...BASIC, P.ManageMessages, P.ManageThreads, P.ManageNicknames, P.KickMembers,
   P.BanMembers, P.ModerateMembers, P.MuteMembers, P.DeafenMembers, P.MoveMembers, P.MentionEveryone,
   P.ManageEvents, P.CreateEvents, P.ViewAuditLog, P.CreateInstantInvite, P.PinMessages, P.PrioritySpeaker]);
@@ -37,7 +32,6 @@ runWithGuild(async (guild) => {
   const modRole = role(`🛡️ ${fancy('Moderator', 'bold')}`);
   const trusted = new Set([ADMIN_ID, guild.ownerId, guild.client.user.id]);
 
-  // 1. Server settings
   if (guild.verificationLevel < GuildVerificationLevel.High) {
     await fix('verification level -> High (verified email, account 5+ min old, member 10+ min before chatting)',
       () => guild.setVerificationLevel(GuildVerificationLevel.High));
@@ -48,7 +42,6 @@ runWithGuild(async (guild) => {
   if (guild.widgetEnabled) await fix('server widget -> off', () => guild.setWidgetSettings({ enabled: false }));
   else ok('server widget is off');
 
-  // 2. Role permissions
   const setRole = async (r, perms, label) => {
     if (!r) return;
     if (r.permissions.bitfield !== perms) {
@@ -66,7 +59,6 @@ runWithGuild(async (guild) => {
     if (bad) await fix(`${r.name}: remove ${names(bad)}`, () => r.setPermissions(r.permissions.bitfield & ~bad));
   }
 
-  // 3. Who holds powerful roles
   const members = await guild.members.fetch();
   if (botsRole) {
     for (const m of botsRole.members.values()) {
@@ -77,7 +69,6 @@ runWithGuild(async (guild) => {
     console.log(`warning    other bot in server: ${m.user.tag}. Kick it unless you trust it.`);
   }
 
-  // 4. Channel permission overwrites that hand out powerful permissions
   for (const ch of guild.channels.cache.values()) {
     for (const ow of ch.permissionOverwrites?.cache.values() ?? []) {
       if (ow.type === OverwriteType.Member && trusted.has(ow.id)) continue;
@@ -88,7 +79,6 @@ runWithGuild(async (guild) => {
     }
   }
 
-  // 5. Webhooks (used to spam and to fake messages)
   const hooks = await guild.fetchWebhooks();
   for (const h of hooks.values()) {
     if (h.owner?.id && trusted.has(h.owner.id)) { ok(`webhook ${h.name} (yours)`); continue; }
@@ -96,14 +86,12 @@ runWithGuild(async (guild) => {
   }
   if (!hooks.size) ok('no webhooks');
 
-  // 6. Invites made by people other than you
   const invites = await guild.invites.fetch();
   for (const inv of invites.values()) {
     if (inv.inviterId && trusted.has(inv.inviterId)) continue;
     await fix(`delete invite ${inv.code} made by ${inv.inviter?.tag ?? 'unknown'}`, () => inv.delete('Security hardening'));
   }
 
-  // 7. Things only the owner can do in the Discord app
   if (guild.mfaLevel !== GuildMFALevel.Elevated) {
     console.log('ACTION     Turn on "Require 2FA for moderator actions" (Server Settings > Safety Setup > Permissions). Only the owner can.');
   } else ok('2FA required for moderators');

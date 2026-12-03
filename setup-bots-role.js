@@ -1,9 +1,3 @@
-// Makes 🤖 Bots the most powerful role, but hidden:
-//  - Administrator permission
-//  - placed above 👑 Admin (just under the bot's own integration role)
-//  - not shown separately in the member list, and no color, so its members
-//    still look like Admins (the Admin role's gold color and group show instead)
-// Gives the role to the server owner and to this bot. Safe to re-run.
 const { PermissionFlagsBits: P } = require('discord.js');
 const { runWithGuild, fancy } = require('./lib/bot');
 
@@ -18,13 +12,11 @@ runWithGuild(async (guild) => {
   await bots.edit({
     permissions: [P.Administrator],
     hoist: false,
-    colors: { primaryColor: 0 }, // no color, so the name color comes from Admin
+    colors: { primaryColor: 0 },
     reason: 'Hidden top role',
   });
   console.log('updated Bots: Administrator, hidden in member list, no color');
 
-  // Place it right above Admin. The bot can't move roles above its own top role,
-  // and its own integration role is already the highest, so this always fits.
   if (bots.position <= admin.position) {
     await bots.setPosition(admin.position, { reason: 'Bots above Admin' });
   }

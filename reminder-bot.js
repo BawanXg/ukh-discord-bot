@@ -1,9 +1,3 @@
-// Deadline reminder bot. Keep it running: npm start
-//   /deadline add     save a deadline, post it in #deadlines
-//   /deadline list    show upcoming deadlines
-//   /deadline remove  delete one by its #id
-// Pings the Reminders role 1 day before, 1 hour before, and when it is due.
-// Every Sunday at 09:00 it posts a summary of the week.
 require('dotenv').config();
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,7 +20,6 @@ if (!/^\d{17,20}$/.test(security.ADMIN_ID)) {
   process.exit(1);
 }
 
-// Erbil time (UTC+3, no daylight saving). Change in .env with UTC_OFFSET_HOURS if needed.
 const OFFSET_MS = Number(process.env.UTC_OFFSET_HOURS ?? 3) * 3600_000;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -36,7 +29,6 @@ const STAGES = [
   { key: 'due', before: 0, label: '🔴 Due now' },
 ];
 
-// ---------- Storage ----------
 const DATA_FILE = path.join(__dirname, 'data', 'deadlines.json');
 
 function load() {
@@ -51,13 +43,11 @@ function save() {
   fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
   const tmp = `${DATA_FILE}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(store, null, 2));
-  fs.renameSync(tmp, DATA_FILE); // atomic, so a crash never leaves a half-written file
+  fs.renameSync(tmp, DATA_FILE);
 }
 
 const store = load();
 
-// ---------- Time helpers ----------
-// "2026-12-10" + "18:00" in Erbil time -> UTC milliseconds
 function parseDue(date, time = '23:59') {
   const d = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date.trim());
   const t = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
@@ -65,19 +55,18 @@ function parseDue(date, time = '23:59') {
   const [y, mo, da, h, mi] = [d[1], d[2], d[3], t[1], t[2]].map(Number);
   if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59) return null;
   const ms = Date.UTC(y, mo - 1, da, h, mi) - OFFSET_MS;
-  return new Date(ms + OFFSET_MS).getUTCDate() === da ? ms : null; // rejects Feb 31 etc.
+  return new Date(ms + OFFSET_MS).getUTCDate() === da ? ms : null;
 }
 
-const ts = (ms, style = 'F') => `<t:${Math.floor(ms / 1000)}:${style}>`; // shown in each reader's own time zone
-const localNow = () => new Date(Date.now() + OFFSET_MS); // read with getUTC* methods
+const ts = (ms, style = 'F') => `<t:${Math.floor(ms / 1000)}:${style}>`;
+const localNow = () => new Date(Date.now() + OFFSET_MS);
 
-// ---------- Discord ----------
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers, // join guard (privileged: enable in the Developer Portal)
-    GatewayIntentBits.GuildModeration, // audit log events for anti-nuke
-    GatewayIntentBits.GuildMessages, // flood guard (message content is NOT read)
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildModeration,
+    GatewayIntentBits.GuildMessages,
   ],
 });
 let guild;
@@ -126,7 +115,6 @@ async function handle(interaction) {
     if (due <= Date.now()) return reply('❌ That time is already in the past.');
 
     const d = { id: store.nextId++, course, title, note, due, createdBy: interaction.user.id, sent: {} };
-    // Don't send reminders whose time has already passed (e.g. a deadline added 30 minutes before).
     for (const s of STAGES) if (s.before && Date.now() >= due - s.before) d.sent[s.key] = true;
     store.deadlines.push(d);
     save();
@@ -163,7 +151,6 @@ async function handle(interaction) {
   }
 }
 
-// ---------- Scheduler (runs every 30 seconds) ----------
 async function tick() {
   const now = Date.now();
   let changed = false;
@@ -173,18 +160,15 @@ async function tick() {
       if (d.sent[s.key] || now < d.due - s.before) continue;
       d.sent[s.key] = true;
       changed = true;
-      // If the PC was off and we are very late, skip the ping instead of spamming old reminders.
       const tooLate = s.key === 'due' ? now > d.due + HOUR : now >= d.due;
       if (!tooLate) await post(`${s.label}: **[${d.course}] ${d.title}** ${ts(d.due, 'R')}`);
     }
   }
 
-  // Forget deadlines that ended more than 30 days ago.
   const before = store.deadlines.length;
   store.deadlines = store.deadlines.filter((d) => d.due > now - 30 * DAY);
   if (store.deadlines.length !== before) changed = true;
 
-  // Weekly summary: Sunday 09:00–12:00 Erbil time, once per Sunday.
   const local = localNow();
   const today = local.toISOString().slice(0, 10);
   if (local.getUTCDay() === 0 && local.getUTCHours() >= 9 && local.getUTCHours() < 12 && store.lastSummary !== today) {
@@ -199,7 +183,6 @@ async function tick() {
   if (changed) save();
 }
 
-// The bot only serves this one server. If anyone adds it elsewhere, it leaves.
 async function leaveIfForeign(g) {
   if (g.id === GUILD_ID) return;
   console.log(`Leaving foreign server ${g.name} (${g.id})`);
@@ -212,7 +195,6 @@ client.once(Events.ClientReady, async () => {
   await guild.channels.fetch();
   await guild.roles.fetch();
   await guild.members.fetch();
-  // Guild commands show up instantly. Global commands are cleared so the bot can't be used in DMs.
   await client.application.commands.set([]);
   await guild.commands.set([command.toJSON(), ...ADMIN_COMMANDS.map((c) => c.toJSON())]);
   console.log(`Logged in as ${client.user.tag}. /deadline is ready in ${guild.name}.`);
@@ -233,11 +215,11 @@ client.on(Events.GuildMemberAdd, guard('join guard', (m) => m.guild.id === GUILD
 client.on(Events.MessageCreate, guard('flood guard', (msg) => msg.guildId === GUILD_ID && security.onMessage(msg)));
 
 client.on(Events.InteractionCreate, async (interaction) => {
-  if (interaction.guildId !== GUILD_ID) return; // ignore DMs and other servers
+  if (interaction.guildId !== GUILD_ID) return;
   try {
     if (interaction.isChatInputCommand() && await handleAdminCommand(interaction)) return;
     if (interaction.isButton() || interaction.isStringSelectMenu()) {
-      await handleSelfRole(interaction); // menu in #roles
+      await handleSelfRole(interaction);
       return;
     }
     if (!interaction.isChatInputCommand() || interaction.commandName !== 'deadline') return;

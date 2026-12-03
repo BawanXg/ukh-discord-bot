@@ -1,5 +1,3 @@
-// Posts (or updates) the welcome and rules messages.
-// Safe to re-run: if the bot already posted a message with the same title, it is edited in place.
 const { EmbedBuilder } = require('discord.js');
 const { runWithGuild, findChannel } = require('./lib/bot');
 const { menuMessage } = require('./lib/self-roles');
@@ -36,7 +34,6 @@ function welcomeEmbed(guild) {
     );
 }
 
-// payload: { embeds, components? }. Matched by the first embed's title.
 async function upsert(channel, payload, { pin = false } = {}) {
   const title = payload.embeds[0].data.title;
   if (!channel) throw new Error(`Channel for "${title}" not found. Run npm run setup first.`);

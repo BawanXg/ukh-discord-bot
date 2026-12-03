@@ -1,5 +1,3 @@
-// Turns on safety settings for opening the server to more people.
-// Safe to re-run: settings are only changed if different, AutoMod rules with the same name are skipped.
 const {
   GuildVerificationLevel, GuildExplicitContentFilter,
   AutoModerationRuleTriggerType: Trigger, AutoModerationRuleEventType,
@@ -8,20 +6,16 @@ const {
 const { runWithGuild, fancy, findChannel } = require('./lib/bot');
 
 runWithGuild(async (guild) => {
-  // 1. Verification: verified email, account 5+ minutes old, member 10+ minutes before chatting.
-  //    Only ever raised, never lowered (lockdown sets it even higher).
   if (guild.verificationLevel < GuildVerificationLevel.High) {
     await guild.setVerificationLevel(GuildVerificationLevel.High, 'Safety setup');
     console.log('set     verification level -> High');
   } else console.log('skip    verification level already High or above');
 
-  // 2. Scan images/links in messages from everyone for explicit content
   if (guild.explicitContentFilter !== GuildExplicitContentFilter.AllMembers) {
     await guild.setExplicitContentFilter(GuildExplicitContentFilter.AllMembers, 'Safety setup');
     console.log('set     explicit content filter -> all members');
   } else console.log('skip    explicit content filter already on');
 
-  // 3. AutoMod rules. Staff roles are exempt; alerts go to #logs.
   const logs = findChannel(guild, 'logs');
   const staff = ['👑 Admin', '🛡️ Moderator', '🤖 Bots']
     .map((n) => { const [e, w] = n.split(' '); return guild.roles.cache.find((r) => r.name === `${e} ${fancy(w, 'bold')}`); })
@@ -42,12 +36,10 @@ runWithGuild(async (guild) => {
     { name: '🚫 Block server invites', triggerType: Trigger.Keyword,
       triggerMetadata: { regexPatterns: ['(discord\\.gg|discord(app)?\\.com/invite)/\\S+'] },
       actions: [block('Invite links to other servers are not allowed.'), ...alert] },
-    // Fake "free Nitro" / Steam gift links: the #1 way Discord accounts get stolen.
     { name: '🚫 Block scam links', triggerType: Trigger.Keyword,
       triggerMetadata: {
         keywordFilter: ['*free nitro*', '*nitro for free*', '*free discord nitro*', '*claim your nitro*',
           '*steam gift*', '*gift from steam*', '*crypto giveaway*', '*grabify*', '*iplogger*'],
-        // Look-alike domains only. Real discord.com, discord.gg, discord.gift and steamcommunity.com never match.
         regexPatterns: [
           '(dlscord|d1scord|disc0rd|discorcl|dicsord|discrod|disocrd|discordd|diiscord|dsicord)\\.',
           'discord-?(gift|nitro|give)s?\\.|discord-app\\.',
