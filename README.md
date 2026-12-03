@@ -4,6 +4,8 @@ Server setup scripts and the always-on bot for the UKH-Community Discord server.
 
 - `/deadline add | list | remove`: homework and exam deadlines, with reminders 1 day and 1 hour before, plus a weekly summary on Sundays
 - Self-roles menu in #roles (year and Reminders)
+- Owner-only commands (only the user in `ADMIN_ID`): `/brodare` ban, `/hasalera` kick, `/sherakam` give/take role, `/bedangba` timeout, `/lockdown`, `/security`
+- Security guards: anti-nuke (mass deletes/bans, permission grabs, webhooks, bots added), anti-raid (join floods, new accounts), message-flood guard, emergency lockdown
 
 ## Run 24/7 on a VPS (Ubuntu)
 
@@ -20,7 +22,7 @@ npm ci --omit=dev
 
 # 3. Secrets
 cp .env.example .env
-nano .env          # paste DISCORD_TOKEN and GUILD_ID, then Ctrl+O, Enter, Ctrl+X
+nano .env          # paste DISCORD_TOKEN, GUILD_ID and ADMIN_ID, then Ctrl+O, Enter, Ctrl+X
 chmod 600 .env
 
 # 4. Restore the saved assignments as deadlines (no Discord posts)
@@ -47,6 +49,7 @@ cd /opt/ukh-bot && git pull && npm ci --omit=dev && pm2 restart ukh-bot
 |---|---|
 | `npm run setup` | Creates roles, categories and channels |
 | `npm run info` | Posts or updates #welcome, #rules and the #roles menu |
+| `node harden-server.js --apply` | Security audit: safe role permissions, removes webhooks/foreign invites. Without `--apply` it only reports |
 | `npm run safety` | Verification level, content filter, AutoMod rules |
 | `node setup-bots-role.js` | Makes the Bots role the hidden top role |
 | `npm run assignments` | Posts new entries from `assignments.json` (stop the bot first) |

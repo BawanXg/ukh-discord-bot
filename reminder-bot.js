@@ -13,10 +13,16 @@ const {
 } = require('discord.js');
 const { fancy, findChannel } = require('./lib/bot');
 const { handleSelfRole } = require('./lib/self-roles');
+const { COMMANDS: ADMIN_COMMANDS, handleAdminCommand } = require('./lib/admin-commands');
+const security = require('./lib/security');
 
 const { DISCORD_TOKEN, GUILD_ID } = process.env;
 if (!DISCORD_TOKEN || !GUILD_ID) {
   console.error('Missing DISCORD_TOKEN or GUILD_ID in .env');
+  process.exit(1);
+}
+if (!/^\d{17,20}$/.test(security.ADMIN_ID)) {
+  console.error('Missing or invalid ADMIN_ID in .env (your Discord user ID).');
   process.exit(1);
 }
 
@@ -66,7 +72,14 @@ const ts = (ms, style = 'F') => `<t:${Math.floor(ms / 1000)}:${style}>`; // show
 const localNow = () => new Date(Date.now() + OFFSET_MS); // read with getUTC* methods
 
 // ---------- Discord ----------
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers, // join guard (privileged: enable in the Developer Portal)
+    GatewayIntentBits.GuildModeration, // audit log events for anti-nuke
+    GatewayIntentBits.GuildMessages, // flood guard (message content is NOT read)
+  ],
+});
 let guild;
 
 const command = new SlashCommandBuilder()
@@ -186,20 +199,43 @@ async function tick() {
   if (changed) save();
 }
 
+// The bot only serves this one server. If anyone adds it elsewhere, it leaves.
+async function leaveIfForeign(g) {
+  if (g.id === GUILD_ID) return;
+  console.log(`Leaving foreign server ${g.name} (${g.id})`);
+  await g.leave().catch(() => {});
+}
+
 client.once(Events.ClientReady, async () => {
+  for (const g of client.guilds.cache.values()) await leaveIfForeign(g);
   guild = await client.guilds.fetch(GUILD_ID);
   await guild.channels.fetch();
   await guild.roles.fetch();
-  await guild.commands.set([command.toJSON()]); // guild commands show up instantly
+  await guild.members.fetch();
+  // Guild commands show up instantly. Global commands are cleared so the bot can't be used in DMs.
+  await client.application.commands.set([]);
+  await guild.commands.set([command.toJSON(), ...ADMIN_COMMANDS.map((c) => c.toJSON())]);
   console.log(`Logged in as ${client.user.tag}. /deadline is ready in ${guild.name}.`);
+  console.log(`Security guards on. Owner-only commands locked to user ${security.ADMIN_ID}.`);
 
   const run = () => tick().catch((err) => console.error('Reminder check failed:', err.message));
   run();
   setInterval(run, 30_000);
 });
 
+client.on(Events.GuildCreate, leaveIfForeign);
+
+const guard = (name, fn) => async (...args) => {
+  try { await fn(...args); } catch (err) { console.error(`${name} failed:`, err.message); }
+};
+client.on(Events.GuildAuditLogEntryCreate, guard('anti-nuke', (entry, g) => g.id === GUILD_ID && security.onAuditEntry(entry, g)));
+client.on(Events.GuildMemberAdd, guard('join guard', (m) => m.guild.id === GUILD_ID && security.onMemberJoin(m)));
+client.on(Events.MessageCreate, guard('flood guard', (msg) => msg.guildId === GUILD_ID && security.onMessage(msg)));
+
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.guildId !== GUILD_ID) return; // ignore DMs and other servers
   try {
+    if (interaction.isChatInputCommand() && await handleAdminCommand(interaction)) return;
     if (interaction.isButton() || interaction.isStringSelectMenu()) {
       await handleSelfRole(interaction); // menu in #roles
       return;
