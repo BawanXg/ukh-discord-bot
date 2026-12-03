@@ -1,0 +1,22 @@
+[
+  {
+    "course": "Computer Networks",
+    "title": "Lab 5 Submission",
+    "date": "2026-12-05",
+    "time": "23:59",
+    "details": "Week 9 lab. Upload your files on Moodle (max 20 files, 200 MB).",
+    "submit": []
+  },
+  {
+    "course": "Computer Graphics",
+    "title": "Final Project: Interactive Graphics Project",
+    "date": "2026-12-13",
+    "time": "23:59",
+    "details": "Make **one** project in **Processing**, on your own. Choose one option:\n• **Option 1:** an interactive 3D scene\n• **Option 2:** a 2D physics project\n\nFull brief, rules and marking are in **Final-Project.pdf** on Moodle.\n🎤 You present it in class in **Week 11 (15–17 December)**.",
+    "submit": [
+      "Your sketch folder as a .zip, including its `data` folder",
+      "Three screenshots",
+      "A short README (5–8 lines): what it is, the controls, which lecture ideas you used, and how you used AI"
+    ]
+  }
+]

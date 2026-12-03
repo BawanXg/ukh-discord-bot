@@ -1,0 +1,11 @@
+# Secrets: never commit the bot token
+.env
+
+# Installed packages
+node_modules/
+
+# Runtime data (saved deadlines), different on every machine
+data/
+
+*.tgz
+*.log
