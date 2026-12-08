@@ -1,6 +1,8 @@
 # UKH Software Engineering Discord bot
 
-Server setup scripts and the always-on bot for the UKH-Community Discord server.
+Server setup scripts and the always-on bot for the UKH-Community Discord server (University of Kurdistan Hewlêr, Software Engineering students). Node.js + discord.js, runs 24/7 on a Linux VPS with PM2.
+
+Built and maintained by [Bawan Goran](https://github.com/BawanXg).
 
 - `/deadline add | list | remove`: homework and exam deadlines, with reminders 1 day and 1 hour before, plus a weekly summary on Sundays
 - Self-roles menu in #roles (year and Reminders)
@@ -15,7 +17,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt install -y nodejs git
 npm install -g pm2
 
-# 2. Download (private repo: user = your GitHub name, password = an access token)
+# 2. Download
 git clone https://github.com/BawanXg/ukh-discord-bot.git /opt/ukh-bot
 cd /opt/ukh-bot
 npm ci --omit=dev
