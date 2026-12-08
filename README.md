@@ -6,7 +6,7 @@ Built and maintained by [Bawan Goran](https://github.com/BawanXg).
 
 - `/deadline add | list | remove`: homework and exam deadlines, with reminders 1 day and 1 hour before, plus a weekly summary on Sundays
 - Self-roles menu in #roles (year and Reminders)
-- Owner-only commands (only the user in `ADMIN_ID`): `/brodare` ban, `/hasalera` kick, `/sherakam` give/take role, `/bedangba` timeout, `/lockdown`, `/security`
+- Owner-only commands (only the user in `ADMIN_ID`): `/ban`, `/kick`, `/role` (give/take a role), `/timeout`, `/lockdown`, `/security`
 - Security guards: anti-nuke (mass deletes/bans, permission grabs, webhooks, bots added), anti-raid (join floods, new accounts), message-flood guard, emergency lockdown
 
 ## Run 24/7 on a VPS (Ubuntu)

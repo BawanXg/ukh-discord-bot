@@ -49,13 +49,17 @@ function save() {
 const store = load();
 
 function parseDue(date, time = '23:59') {
-  const d = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date.trim());
-  const t = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
-  if (!d || !t) return null;
-  const [y, mo, da, h, mi] = [d[1], d[2], d[3], t[1], t[2]].map(Number);
-  if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59) return null;
-  const ms = Date.UTC(y, mo - 1, da, h, mi) - OFFSET_MS;
-  return new Date(ms + OFFSET_MS).getUTCDate() === da ? ms : null;
+  const dateParts = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date.trim());
+  const timeParts = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+  if (!dateParts || !timeParts) return null;
+
+  const [year, month, day] = dateParts.slice(1).map(Number);
+  const [hour, minute] = timeParts.slice(1).map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+
+  const dueAt = Date.UTC(year, month - 1, day, hour, minute) - OFFSET_MS;
+  const isRealDate = new Date(dueAt + OFFSET_MS).getUTCDate() === day;
+  return isRealDate ? dueAt : null;
 }
 
 const ts = (ms, style = 'F') => `<t:${Math.floor(ms / 1000)}:${style}>`;
